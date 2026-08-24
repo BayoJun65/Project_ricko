@@ -1,0 +1,23 @@
+import "dotenv/config";
+import { PrismaClient } from "@prisma/client";
+import { PrismaLibSql } from "@prisma/adapter-libsql";
+
+// Prisma 7 singleton pattern: reuse one client + driver adapter across the app
+// so we don't leak connections when running under `tsx watch` (module reloads).
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined;
+};
+
+function createPrismaClient() {
+  const adapter = new PrismaLibSql({
+    url: process.env["DATABASE_URL"] ?? "file:./prisma/dev.db",
+  });
+
+  return new PrismaClient({ adapter });
+}
+
+export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.prisma = prisma;
+}
